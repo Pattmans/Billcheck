@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#ff6b35">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HarBill">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="อัปโหลดบิล เพิ่มชื่อ หารเงินฉลาดๆ">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<title>HarBill 🧾</title>
+<style>
+:root {
+  --bg: #0a0912;
+  --surface: #13111f;
+  --card: #1c1a2e;
+  --card2: #221f38;
+  --accent: #ff6b35;
+  --accent2: #ffd166;
+  --green: #06d6a0;
+  --blue: #60a5fa;
+  --purple: #c4b5fd;
+  --red: #f87171;
+  --text: #f0eeff;
+  --muted: #8b87aa;
+  --border: rgba(255,255,255,0.07);
+  --radius: 20px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  font-family: 'Sarabun', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overscroll-behavior: none;
+}
+
+/* ── App Shell ── */
+.app-shell {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── Top bar ── */
+.topbar {
+  padding: calc(var(--safe-top) + 12px) 20px 12px;
+  background: rgba(10,9,18,0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  z-index: 100;
+}
+.topbar-logo {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 1.25rem;
+  font-weight: 600;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.topbar-action {
+  background: none; border: none;
+  color: var(--muted); font-size: 1.3rem;
+  cursor: pointer; padding: 4px 8px;
+  border-radius: 8px;
+  transition: color 0.2s;
+}
+.topbar-action:active { background: var(--surface); }
+
+/* ── Step bar ── */
+.stepbar {
+  display: flex;
+  padding: 10px 16px;
+  gap: 8px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.step-pill {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+  transition: background 0.4s;
+  cursor: pointer;
+}
+.step-pill.active { background: var(--accent); }
+.step-pill.done { background: var(--green); }
+
+/* ── Scroll content ── */
+.scroll-area {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  padding: 20px 16px calc(var(--safe-bot) + 100px);
+}
+
+/* ── Bottom nav ── */
+.bottom-nav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  padding: 10px 16px calc(var(--safe-bot) + 10px);
+  background: rgba(10,9,18,0.97);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-top: 1px solid var(--border);
+  z-index: 99;
+}
+
+/* ── Buttons ── */
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 15px 20px;
+  border-radius: 14px; border: none;
+  font-family: 'Sarabun', sans-serif;
+  font-size: 1rem; font-weight: 600;
+  cursor: pointer; transition: all 0.15s;
+  -webkit-user-select: none; user-select: none;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary {
+  background: linear-gradient(135deg, #ff6b35, #ff8c5a);
+  color: white;
+  box-shadow: 0 4px 20px rgba(255,107,53,0.3);
+}
+.btn-primary:disabled { opacity: 0.4; transform: none; box-shadow: none; }
+.btn-ghost {
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 11px 20px;
+  font-size: 0.875rem;
+}
+.btn-ghost:active { background: var(--card2); color: var(--text); }
+.btn-icon {
+  background: var(--card2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 12px;
+  border-radius: 12px;
+  font-size: 1rem;
+  width: auto; flex-shrink: 0;
+}
+
+/* ── Cards ── */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 14px;
+}
+.card-label {
+  font-size: 0.68rem; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 14px;
+}
+
+/* ── Upload ── */
+.upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: 16px; padding: 40px 20px;
+  text-align: center; cursor: pointer;
+  transition: all 0.3s; position: relative;
+}
+.upload-zone.drag { border-color: var(--accent); background: rgba(255,107,53,0.05); }
+.upload-zone input { display: none; }
+.upload-emoji { font-size: 3.5rem; margin-bottom: 12px; }
+.upload-zone h3 { font-size: 1.05rem; font-weight: 600; margin-bottom: 6px; }
+.upload-zone p { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+
+.preview-card {
+  display: none; gap: 14px; align-items: flex-start;
+}
+.preview-card.show { display: flex; }
+.preview-thumb {
+  width: 90px; min-width: 90px; height: 120px;
+  object-fit: cover; border-radius: 12px;
+  border: 1px solid var(--border);
+}
+.preview-info { flex: 1; }
+.preview-name { font-weight: 600; font-size: 0.9rem; margin-bottom: 4px; word-break: break-all; }
+.preview-size { font-size: 0.78rem; color: var(--muted); }
+
+/* ── Loading ── */
+.loading-wrap { display: none; text-align: center; padding: 32px 0; }
+.loading-wrap.show { display: block; }
+.spin {
+  width: 44px; height: 44px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 14px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text { font-size: 0.88rem; color: var(--muted); }
+.loading-dots::after {
+  content: '';
+  animation: dots 1.4s steps(4, end) infinite;
+}
+@keyframes dots { 0%{content:''} 25%{content:'.'} 50%{content:'..'} 75%{content:'...'} }
+
+/* ── People ── */
+.people-grid {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  min-height: 36px; margin-bottom: 14px;
+}
+.person-chip {
+  display: flex; align-items: center; gap: 7px;
+  padding: 7px 12px; border-radius: 100px;
+  font-size: 0.85rem; font-weight: 500;
+  background: var(--card2); border: 1px solid var(--border);
+  animation: popIn 0.2s ease;
+}
+@keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.person-avatar {
+  width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.68rem; font-weight: 700;
+}
+.chip-remove {
+  background: none; border: none; color: var(--muted);
+  cursor: pointer; font-size: 1rem; padding: 0; line-height: 1;
+  transition: color 0.15s;
+}
+.chip-remove:active { color: var(--red); }
+
+.input-row { display: flex; gap: 8px; }
+.field {
+  flex: 1; background: var(--card2);
+  border: 1.5px solid var(--border);
+  border-radius: 12px; padding: 13px 16px;
+  color: var(--text); font-family: 'Sarabun', sans-serif;
+  font-size: 0.95rem; outline: none;
+  transition: border-color 0.2s;
+  -webkit-appearance: none;
+}
+.field:focus { border-color: var(--accent); }
+.field::placeholder { color: var(--muted); }
+
+/* ── Items ── */
+.item-card {
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 10px;
+  animation: slideIn 0.25s ease;
+}
+@keyframes slideIn { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform:none; } }
+.item-top { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
+.item-name-field {
+  flex: 1; background: none; border: none;
+  border-bottom: 1px solid var(--border);
+  color: var(--text); font-family: 'Sarabun', sans-serif;
+  font-size: 0.95rem; font-weight: 600;
+  outline: none; padding: 4px 0;
+  min-width: 0;
+}
+.item-name-field:focus { border-bottom-color: var(--accent); }
+.item-price-field {
+  width: 85px; min-width: 85px;
+  background: rgba(255,209,102,0.08);
+  border: 1px solid rgba(255,209,102,0.2);
+  border-radius: 8px;
+  color: var(--accent2);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.9rem; font-weight: 600;
+  text-align: right; padding: 6px 10px;
+  outline: none;
+  -webkit-appearance: none;
+}
+.item-price-field:focus { border-color: var(--accent2); }
+.item-del {
+  background: none; border: none; color: var(--muted);
+  font-size: 1.1rem; cursor: pointer; padding: 4px;
+  line-height: 1; flex-shrink: 0;
+  transition: color 0.15s;
+}
+.item-del:active { color: var(--red); }
+
+.participant-row {
+  display: flex; flex-wrap: wrap; gap: 6px;
+}
+.pchip {
+  padding: 5px 11px; border-radius: 100px;
+  font-size: 0.76rem; font-weight: 600;
+  cursor: pointer; border: 1.5px solid transparent;
+  transition: all 0.15s; user-select: none;
+  -webkit-user-select: none;
+}
+.pchip:active { transform: scale(0.93); }
+.pchip.in {
+  background: rgba(6,214,160,0.1);
+  border-color: rgba(6,214,160,0.3);
+  color: var(--green);
+}
+.pchip.out {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--muted);
+  opacity: 0.45;
+}
+
+/* ── Fees ── */
+.fee-row {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+}
+.fee-row:last-child { border-bottom: none; }
+.fee-label { font-size: 0.88rem; color: var(--muted); font-weight: 500; }
+.fee-right { display: flex; align-items: center; gap: 6px; }
+.fee-field {
+  width: 64px; background: var(--card2);
+  border: 1px solid var(--border); border-radius: 8px;
+  color: var(--text); font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.85rem; text-align: right; padding: 7px 8px;
+  outline: none; -webkit-appearance: none;
+}
+.fee-field:focus { border-color: var(--accent); }
+.fee-unit { font-size: 0.75rem; color: var(--muted); }
+
+/* ── Summary ── */
+.total-hero {
+  background: linear-gradient(135deg, rgba(255,107,53,0.12), rgba(255,209,102,0.08));
+  border: 1px solid rgba(255,107,53,0.2);
+  border-radius: var(--radius);
+  padding: 22px 20px;
+  margin-bottom: 16px;
+  text-align: center;
+}
+.total-label-sm { font-size: 0.75rem; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+.total-big {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 2.4rem; font-weight: 600;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.total-breakdown { font-size: 0.76rem; color: var(--muted); margin-top: 8px; }
+
+.person-result {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 16px;
+  margin-bottom: 10px;
+  animation: slideIn 0.3s ease both;
+}
+.person-result-top {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 10px;
+}
+.result-avatar {
+  width: 44px; height: 44px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; font-weight: 700; flex-shrink: 0;
+}
+.result-name { font-size: 1rem; font-weight: 600; }
+.result-count { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+.result-amount {
+  margin-left: auto;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 1.3rem; font-weight: 600;
+  color: var(--accent2);
+}
+.result-items { display: none; }
+.result-items.open { display: block; border-top: 1px solid var(--border); padding-top: 10px; }
+.result-item-row {
+  display: flex; justify-content: space-between;
+  font-size: 0.8rem; color: var(--muted); padding: 3px 0;
+}
+.result-item-row b { color: var(--text); font-weight: 500; }
+.toggle-btn {
+  background: none; border: none; color: var(--muted);
+  font-family: 'Sarabun', sans-serif; font-size: 0.78rem;
+  cursor: pointer; display: flex; align-items: center; gap: 4px;
+  padding: 0; margin-top: 6px;
+}
+
+/* ── Notice ── */
+.notice {
+  background: rgba(192,181,253,0.07);
+  border: 1px solid rgba(192,181,253,0.15);
+  border-radius: 12px; padding: 11px 14px;
+  font-size: 0.8rem; color: var(--purple);
+  line-height: 1.6; margin-bottom: 14px;
+}
+
+/* ── Colors ── */
+.c0{background:rgba(255,107,53,.15);color:#ff6b35}
+.c1{background:rgba(192,181,253,.15);color:#c4b5fd}
+.c2{background:rgba(6,214,160,.15);color:#06d6a0}
+.c3{background:rgba(255,209,102,.15);color:#ffd166}
+.c4{background:rgba(96,165,250,.15);color:#60a5fa}
+.c5{background:rgba(248,113,113,.15);color:#f87171}
+.c6{background:rgba(52,211,153,.15);color:#34d399}
+.c7{background:rgba(251,191,36,.15);color:#fbbf24}
+
+/* ── Empty state ── */
+.empty { text-align:center; color:var(--muted); font-size:0.85rem; padding:20px; }
+
+/* ── Install banner ── */
+.install-banner {
+  display: none;
+  position: fixed; top: 0; left: 0; right: 0;
+  background: linear-gradient(135deg, var(--accent), #ff8c5a);
+  color: white; padding: calc(var(--safe-top) + 10px) 16px 12px;
+  z-index: 200; font-size: 0.85rem; font-weight: 600;
+  text-align: center; cursor: pointer;
+}
+.install-banner.show { display: block; }
+.install-banner span { opacity: 0.8; font-weight: 400; }
+
+/* ── Toast ── */
+.toast {
+  position: fixed; bottom: calc(var(--safe-bot) + 80px); left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--card2); border: 1px solid var(--border);
+  border-radius: 100px; padding: 10px 20px;
+  font-size: 0.85rem; font-weight: 500;
+  opacity: 0; transition: all 0.3s; white-space: nowrap;
+  z-index: 300; pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ── Sections ── */
+.section { display: none; }
+.section.show { display: block; }
+
+.divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+/* safe area */
+.safe-pad { height: calc(var(--safe-bot) + 80px); }
+
+/* ── Multi-image thumbs ── */
+.thumb-wrap {
+  position: relative; flex-shrink: 0;
+  animation: popIn 0.2s ease;
+}
+.thumb-img {
+  width: 80px; height: 100px;
+  object-fit: cover; border-radius: 10px;
+  border: 2px solid var(--border);
+  display: block; transition: border-color 0.2s;
+}
+.thumb-wrap.ok .thumb-img { border-color: var(--green); }
+.thumb-wrap.err .thumb-img { border-color: var(--red); opacity: 0.5; }
+.thumb-wrap.loading .thumb-img { opacity: 0.5; }
+.thumb-badge {
+  position: absolute; top: -5px; right: -5px;
+  width: 20px; height: 20px; border-radius: 50%;
+  font-size: 0.65rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px solid var(--bg);
+}
+.thumb-badge.num { background: var(--card2); color: var(--muted); }
+.thumb-badge.ok  { background: var(--green); color: #000; }
+.thumb-badge.err { background: var(--red); color: #fff; }
+.thumb-badge.spin-sm { background: var(--accent); color: #fff; animation: spin 0.8s linear infinite; }
+.thumb-remove {
+  position: absolute; top: -5px; left: -5px;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--red); color: white; border: 2px solid var(--bg);
+  font-size: 0.7rem; cursor: pointer; display: flex;
+  align-items: center; justify-content: center;
+  font-weight: 700; line-height: 1;
+}
+.thumb-label {
+  text-align: center; font-size: 0.62rem; color: var(--muted);
+  margin-top: 4px; width: 80px; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="topbar-logo">🧾 HarBill</div>
+    <button class="topbar-action" onclick="resetAll()" title="เริ่มใหม่">↺</button>
+  </div>
+
+  <!-- Step pills -->
+  <div class="stepbar">
+    <div class="step-pill active" id="sp1"></div>
+    <div class="step-pill" id="sp2"></div>
+    <div class="step-pill" id="sp3"></div>
+    <div class="step-pill" id="sp4"></div>
+  </div>
+
+  <!-- Content -->
+  <div class="scroll-area" id="scrollArea">
+
+    <!-- ── SEC 1: Upload ── -->
+    <div class="section show" id="sec1">
+      <div class="card">
+        <div class="card-label">📤 อัปโหลดบิล</div>
+        <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+          <input type="file" id="fileInput" accept="image/*" multiple>
+          <div class="upload-emoji">📸</div>
+          <h3>แตะเพื่อเลือกรูปบิล</h3>
+          <p>เลือกได้หลายรูปพร้อมกัน — OCR อ่านรายการให้อัตโนมัติ<br>รองรับ JPG · PNG · WEBP · HEIC</p>
+        </div>
+        <!-- Multi-image preview grid -->
+        <div id="previewGrid" style="display:none;margin-top:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <span class="card-label" style="margin:0" id="previewCount"></span>
+            <button class="btn btn-ghost" style="width:auto;padding:6px 12px;font-size:0.78rem" onclick="document.getElementById('fileInput').click()">+ เพิ่มรูป</button>
+          </div>
+          <div id="thumbsRow" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+        </div>
+        <div class="loading-wrap" id="loadingAI">
+          <div class="spin"></div>
+          <div class="loading-text" id="loadingText">OCR กำลังอ่านบิล<span class="loading-dots"></span></div>
+          <div id="loadingProgress" style="margin-top:8px;font-size:0.75rem;color:var(--muted)"></div>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="btnAnalyze" onclick="analyzeBill()" disabled>
+        🔍 อ่านบิลด้วย OCR
+      </button>
+      <hr class="divider">
+      <button class="btn btn-ghost" onclick="manualMode()">✏️ เพิ่มรายการเองแทน (ไม่มีรูป)</button>
+    </div>
+
+    <!-- ── SEC 2: People ── -->
+    <div class="section" id="sec2">
+      <div class="card">
+        <div class="card-label">👥 รายชื่อผู้ร่วมกิน</div>
+        <div class="people-grid" id="peopleGrid">
+          <div class="empty">ยังไม่มีชื่อ — เพิ่มด้านล่าง</div>
+        </div>
+        <div class="input-row">
+          <input class="field" id="personInput" placeholder="ชื่อเพื่อน เช่น มิว, โบ..." autocomplete="off" autocorrect="off"
+            onkeydown="if(event.key==='Enter'){addPerson();event.preventDefault()}">
+          <button class="btn btn-icon" onclick="addPerson()">+</button>
+        </div>
+      </div>
+      <p style="font-size:0.78rem;color:var(--muted);text-align:center;margin:4px 0 14px">เพิ่มได้ทุกคนก่อน จะตัดรายการแต่ละคนออกได้ทีหลัง</p>
+    </div>
+
+    <!-- ── SEC 3: Items ── -->
+    <div class="section" id="sec3">
+      <div class="notice">
+        แตะชื่อคนใต้รายการเพื่อ <strong>ตัดออก</strong> — คนที่ถูกตัดจะไม่ถูกหักเงินในรายการนั้น ✓ = จ่าย · ✗ = ไม่จ่าย
+      </div>
+      <div id="itemsWrap"></div>
+      <div class="card" style="margin-top:4px">
+        <div class="card-label">➕ เพิ่มรายการ</div>
+        <div class="input-row" style="margin-bottom:0">
+          <input class="field" id="newName" placeholder="ชื่อรายการ" autocomplete="off">
+          <input class="field" id="newPrice" type="number" placeholder="฿" min="0" style="width:80px;flex:none">
+          <button class="btn btn-icon" onclick="addItem()">+</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-label">🧮 ค่าธรรมเนียม</div>
+        <div class="fee-row">
+          <span class="fee-label">VAT</span>
+          <div class="fee-right">
+            <input class="fee-field" id="vatPct" type="number" value="0" min="0" max="100" oninput="recalc()">
+            <span class="fee-unit">%</span>
+          </div>
+        </div>
+        <div class="fee-row">
+          <span class="fee-label">Service Charge</span>
+          <div class="fee-right">
+            <input class="fee-field" id="svcPct" type="number" value="0" min="0" max="100" oninput="recalc()">
+            <span class="fee-unit">%</span>
+          </div>
+        </div>
+        <div class="fee-row">
+          <span class="fee-label">ส่วนลด</span>
+          <div class="fee-right">
+            <input class="fee-field" id="discAmt" type="number" value="0" min="0" oninput="recalc()">
+            <span class="fee-unit">฿</span>
+          </div>
+        </div>
+        <div class="fee-row">
+          <span class="fee-label">ค่าส่ง / อื่นๆ (หารเท่ากัน)</span>
+          <div class="fee-right">
+            <input class="fee-field" id="extraAmt" type="number" value="0" min="0" oninput="recalc()">
+            <span class="fee-unit">฿</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SEC 4: Summary ── -->
+    <div class="section" id="sec4">
+      <div class="total-hero">
+        <div class="total-label-sm">ยอดรวมทั้งหมด</div>
+        <div class="total-big" id="grandTotalEl">฿0</div>
+        <div class="total-breakdown" id="breakdownEl"></div>
+      </div>
+      <div id="resultsWrap"></div>
+      <div class="card" style="text-align:center">
+        <div style="font-size:1.6rem;margin-bottom:8px">🎉</div>
+        <div style="font-weight:600;margin-bottom:4px">คำนวณเสร็จแล้ว!</div>
+        <div style="font-size:0.82rem;color:var(--muted);margin-bottom:16px">แชร์ผลให้เพื่อนในกลุ่ม</div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <button class="btn btn-ghost" style="width:auto;padding:10px 18px" onclick="copyResult()">📋 คัดลอก</button>
+          <button class="btn btn-ghost" style="width:auto;padding:10px 18px" onclick="shareResult()">↗️ แชร์</button>
+          <button class="btn btn-ghost" style="width:auto;padding:10px 18px" onclick="goStep(3)">← แก้ไข</button>
+        </div>
+      </div>
+      <div class="safe-pad"></div>
+    </div>
+
+  </div><!-- /scroll-area -->
+
+  <!-- Bottom Nav -->
+  <div class="bottom-nav">
+    <div id="bottomContent">
+      <!-- dynamic -->
+    </div>
+  </div>
+
+</div><!-- /app-shell -->
+
+<!-- Install Banner -->
+<div class="install-banner" id="installBanner" onclick="doInstall()">
+  📲 ติดตั้งแอปนี้ <span>แตะเพื่อเพิ่มไปยังหน้าจอหลัก</span>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+let people = [];
+let items  = [];   // {name, price, participants: Set<idx>}
+let currentStep = 1;
+
+const C = ['c0','c1','c2','c3','c4','c5','c6','c7'];
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+// ─── PWA Install ─────────────────────────────────────────────────────────────
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  setTimeout(() => document.getElementById('installBanner').classList.add('show'), 2000);
+});
+function doInstall() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(() => {
+    document.getElementById('installBanner').classList.remove('show');
+    deferredPrompt = null;
+  });
+}
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBanner').classList.remove('show');
+  toast('ติดตั้งแอปสำเร็จ! 🎉');
+});
+
+// ─── Service Worker ───────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// ─── Toast ───────────────────────────────────────────────────────────────────
+function toast(msg, ms=2200) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), ms);
+}
+
+// ─── Steps ───────────────────────────────────────────────────────────────────
+function goStep(n) {
+  currentStep = n;
+  for (let i=1;i<=4;i++) {
+    document.getElementById('sec'+i).className = 'section'+(i===n?' show':'');
+    const p = document.getElementById('sp'+i);
+    p.className = 'step-pill'+(i<n?' done':i===n?' active':'');
+  }
+  document.getElementById('scrollArea').scrollTo({top:0, behavior:'smooth'});
+  renderBottom();
+  if (n===4) renderSummary();
+}
+
+function renderBottom() {
+  const el = document.getElementById('bottomContent');
+  if (currentStep===1) {
+    el.innerHTML = '';
+  } else if (currentStep===2) {
+    el.innerHTML = `
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost" style="flex:1" onclick="goStep(1)">← กลับ</button>
+        <button class="btn btn-primary" style="flex:2" id="btnPeople" onclick="goToItems()" ${people.length<1?'disabled':''}>
+          ต่อไป: รายการอาหาร →
+        </button>
+      </div>`;
+  } else if (currentStep===3) {
+    el.innerHTML = `
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost" style="flex:1" onclick="goStep(2)">← กลับ</button>
+        <button class="btn btn-primary" style="flex:2" onclick="goStep(4)">
+          คำนวณเงิน →
+        </button>
+      </div>`;
+  } else {
+    el.innerHTML = `
+      <button class="btn btn-ghost" onclick="resetAll()">🔄 เริ่มใหม่</button>`;
+  }
+}
+
+// ─── Upload (multi-image) ─────────────────────────────────────────────────────
+let uploadedFiles = []; // [{file, dataUrl, b64, status: 'pending'|'ok'|'err'}]
+
+const fileInput = document.getElementById('fileInput');
+fileInput.addEventListener('change', () => {
+  if (fileInput.files.length) addFiles(Array.from(fileInput.files));
+  fileInput.value = '';
+});
+
+const uploadZone = document.getElementById('uploadZone');
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault(); uploadZone.classList.remove('drag');
+  const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+  if (files.length) addFiles(files);
+});
+
+function addFiles(files) {
+  const readers = files.map(file => new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const dataUrl = e.target.result;
+      const b64 = dataUrl.split(',')[1];
+      uploadedFiles.push({ file, dataUrl, b64, status: 'pending' });
+      resolve();
+    };
+    reader.readAsDataURL(file);
+  }));
+  Promise.all(readers).then(() => {
+    renderThumbs();
+    document.getElementById('uploadZone').style.display = 'none';
+    document.getElementById('previewGrid').style.display = 'block';
+    document.getElementById('btnAnalyze').disabled = false;
+  });
+}
+
+function removeFile(idx) {
+  uploadedFiles.splice(idx, 1);
+  if (uploadedFiles.length === 0) resetUpload();
+  else renderThumbs();
+}
+
+function renderThumbs() {
+  const row = document.getElementById('thumbsRow');
+  const count = document.getElementById('previewCount');
+  count.textContent = `${uploadedFiles.length} รูป`;
+  row.innerHTML = uploadedFiles.map((f, i) => {
+    let badgeHtml = '';
+    if (f.status === 'ok')  badgeHtml = `<div class="thumb-badge ok">✓</div>`;
+    else if (f.status === 'err') badgeHtml = `<div class="thumb-badge err">!</div>`;
+    else if (f.status === 'loading') badgeHtml = `<div class="thumb-badge spin-sm">↻</div>`;
+    else badgeHtml = `<div class="thumb-badge num">${i+1}</div>`;
+    return `
+    <div class="thumb-wrap ${f.status}" id="tw${i}">
+      <button class="thumb-remove" onclick="removeFile(${i})">×</button>
+      <img class="thumb-img" src="${f.dataUrl}" alt="bill ${i+1}">
+      ${badgeHtml}
+      <div class="thumb-label">${esc(f.file.name)}</div>
+    </div>`;
+  }).join('');
+}
+
+function resetUpload() {
+  uploadedFiles = [];
+  fileInput.value = '';
+  document.getElementById('uploadZone').style.display = '';
+  document.getElementById('previewGrid').style.display = 'none';
+  document.getElementById('btnAnalyze').disabled = true;
+}
+
+// ─── Tesseract OCR ────────────────────────────────────────────────────────────
+let tesseractWorker = null;
+
+async function getTesseract() {
+  if (tesseractWorker) return tesseractWorker;
+  document.getElementById('loadingProgress').textContent = 'โหลด OCR engine...';
+  const { createWorker } = Tesseract;
+  const worker = await createWorker('tha+eng', 1, {
+    workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/worker.min.js',
+    langPath: 'https://tessdata.projectnaptha.com/4.0.0',
+    corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5/tesseract-core-simd-lstm.wasm.js',
+    logger: m => {
+      if (m.status === 'recognizing text') {
+        const pct = Math.round((m.progress || 0) * 100);
+        document.getElementById('loadingProgress').textContent = `กำลังถอดข้อความ ${pct}%`;
+      }
+    }
+  });
+  tesseractWorker = worker;
+  return worker;
+}
+
+// ─── Smart receipt line parser ────────────────────────────────────────────────
+function parseReceiptText(rawText) {
+  const lines = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 1);
+
+  // Regex: find a price pattern (number with optional comma/dot, ends in .00 or integer)
+  const priceRe = /(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+\.\d{1,2})$/;
+  // Regex: skip lines that are totals/headers
+  const skipRe = /total|grand|subtotal|sub.total|รวม|ยอด|items|item|cashier|table|date|thank|please|preview|vat|service|charge|discount|หน้า|receipt|เปลี่ยน|ทอน|rounding/i;
+  // VAT/service line detectors
+  const vatRe = /vat|ภาษี/i;
+  const svcRe = /service|เซอร์วิส/i;
+  const discRe = /disc|ลด|discount/i;
+
+  const itemLines   = [];
+  const priceBuffer = []; // prices found on lines with no item name
+  let vat = 0, svc = 0, disc = 0;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const priceMatch = line.match(priceRe);
+    const price = priceMatch ? parseFloat(priceMatch[1].replace(/,/g, '')) : null;
+
+    // VAT %
+    if (vatRe.test(line)) {
+      const pct = line.match(/(\d+)\s*%/);
+      if (pct) vat = parseFloat(pct[1]);
+      continue;
+    }
+    // Service charge %
+    if (svcRe.test(line)) {
+      const pct = line.match(/(\d+)\s*%/);
+      if (pct) svc = parseFloat(pct[1]);
+      continue;
+    }
+    // Discount
+    if (discRe.test(line) && price) { disc += price; continue; }
+    // Skip summary/header lines
+    if (skipRe.test(line)) continue;
+
+    // Extract item name: strip leading qty number, strip trailing price
+    let name = line;
+    if (priceMatch) name = line.slice(0, line.lastIndexOf(priceMatch[1])).trim();
+    // Strip leading quantity like "4 " or "2x "
+    name = name.replace(/^\d+\s*[xX]?\s*/, '').trim();
+    // Must have at least 2 meaningful chars
+    if (name.length < 2) {
+      // Price-only line — buffer it for the previous item
+      if (price && itemLines.length > 0 && itemLines[itemLines.length-1].price === 0) {
+        itemLines[itemLines.length-1].price = price;
+      }
+      continue;
+    }
+    if (price && price > 0) {
+      itemLines.push({ name, price });
+    } else {
+      // No price on this line — push with 0, next iteration may fill it
+      itemLines.push({ name, price: 0 });
+    }
+  }
+
+  // Post-process: if item has price 0 and next item has a price that "floated down", fix it
+  // Pattern: item[i].price===0 and item[i+1] exists and has no name (already handled above)
+  // Also drop items that ended up with price 0 and duplicate-looking entries
+  const result = itemLines.filter(it => it.name.length >= 2);
+
+  return { items: result, vat, service_charge: svc, discount: disc };
+}
+
+async function analyzeOneImage(f, idx, total) {
+  document.getElementById('loadingProgress').textContent =
+    `กำลังเตรียม OCR รูปที่ ${idx+1}/${total}...`;
+
+  const worker = await getTesseract();
+
+  document.getElementById('loadingProgress').textContent =
+    `กำลังอ่านรูปที่ ${idx+1}/${total}...`;
+
+  const { data: { text } } = await worker.recognize(f.dataUrl);
+  return parseReceiptText(text);
+}
+
+async function analyzeBill() {
+  if (!uploadedFiles.length) return;
+  document.getElementById('btnAnalyze').disabled = true;
+  document.getElementById('loadingAI').classList.add('show');
+
+  const allItems = [];
+  let firstVat = 0, firstSvc = 0, firstDisc = 0;
+  let anyOk = false;
+
+  for (let i = 0; i < uploadedFiles.length; i++) {
+    const f = uploadedFiles[i];
+    f.status = 'loading';
+    renderThumbs();
+
+    try {
+      const parsed = await analyzeOneImage(f, i, uploadedFiles.length);
+      (parsed.items || []).forEach(it => {
+        allItems.push({ name: it.name, price: parseFloat(it.price) || 0, participants: new Set(people.map((_,j)=>j)) });
+      });
+      if (!anyOk) {
+        firstVat  = parsed.vat || 0;
+        firstSvc  = parsed.service_charge || 0;
+        firstDisc = parsed.discount || 0;
+      }
+      anyOk = true;
+      f.status = 'ok';
+    } catch(e) {
+      console.error(e);
+      f.status = 'err';
+    }
+    renderThumbs();
+  }
+
+  document.getElementById('loadingAI').classList.remove('show');
+  document.getElementById('loadingProgress').textContent = '';
+
+  if (!anyOk) {
+    toast('อ่านบิลไม่ได้เลย ลองใหม่หรือเพิ่มเอง');
+    document.getElementById('btnAnalyze').disabled = false;
+    return;
+  }
+
+  const errCount = uploadedFiles.filter(f => f.status === 'err').length;
+  if (errCount > 0) toast(`อ่านสำเร็จ ${uploadedFiles.length - errCount}/${uploadedFiles.length} รูป`);
+
+  items = allItems;
+  if (firstVat)  document.getElementById('vatPct').value  = firstVat;
+  if (firstSvc)  document.getElementById('svcPct').value  = firstSvc;
+  if (firstDisc) document.getElementById('discAmt').value = firstDisc;
+
+  goStep(2); renderBottom();
+}
+
+function manualMode() {
+  items = [];
+  goStep(2); renderBottom();
+}
+
+// ─── People ───────────────────────────────────────────────────────────────────
+function addPerson() {
+  const el = document.getElementById('personInput');
+  const name = el.value.trim();
+  if(!name || people.includes(name)) { el.value=''; return; }
+  people.push(name);
+  el.value = ''; el.focus();
+  // Add this person to all items
+  items.forEach(it => it.participants.add(people.length-1));
+  renderPeople();
+  renderBottom();
+}
+
+function removePerson(idx) {
+  people.splice(idx,1);
+  items.forEach(it => {
+    const ns = new Set();
+    it.participants.forEach(p => { if(p<idx) ns.add(p); else if(p>idx) ns.add(p-1); });
+    it.participants = ns;
+  });
+  renderPeople(); renderItems(); renderBottom();
+}
+
+function renderPeople() {
+  const el = document.getElementById('peopleGrid');
+  if(!people.length) { el.innerHTML='<div class="empty">ยังไม่มีชื่อ — เพิ่มด้านล่าง</div>'; return; }
+  el.innerHTML = people.map((p,i) => `
+    <div class="person-chip">
+      <div class="person-avatar ${C[i%C.length]}">${p[0]}</div>
+      ${esc(p)}
+      <button class="chip-remove" onclick="removePerson(${i})">×</button>
+    </div>`).join('');
+}
+
+function goToItems() {
+  items.forEach(it => people.forEach((_,i) => it.participants.add(i)));
+  goStep(3); renderItems();
+}
+
+// ─── Items ────────────────────────────────────────────────────────────────────
+function renderItems() {
+  const wrap = document.getElementById('itemsWrap');
+  if(!items.length) { wrap.innerHTML='<div class="card"><div class="empty">ยังไม่มีรายการ — เพิ่มด้านล่าง</div></div>'; return; }
+  wrap.innerHTML = items.map((it,i) => `
+    <div class="item-card" id="icard${i}">
+      <div class="item-top">
+        <input class="item-name-field" value="${esc(it.name)}" oninput="items[${i}].name=this.value" placeholder="ชื่อรายการ">
+        <input class="item-price-field" value="${it.price}" type="number" min="0"
+          oninput="items[${i}].price=parseFloat(this.value)||0">
+        <button class="item-del" onclick="removeItem(${i})">🗑</button>
+      </div>
+      <div class="participant-row">${renderPChips(i)}</div>
+    </div>`).join('');
+}
+
+function renderPChips(ii) {
+  return people.map((p,pi) => {
+    const inc = items[ii].participants.has(pi);
+    return `<span class="pchip ${inc?'in':'out'}" onclick="toggleP(${ii},${pi})">
+      ${inc?'✓':'✗'} ${esc(p)}</span>`;
+  }).join('');
+}
+
+function toggleP(ii,pi) {
+  const s = items[ii].participants;
+  if(s.has(pi)) { if(s.size<=1) { toast('ต้องมีอย่างน้อย 1 คน'); return; } s.delete(pi); }
+  else s.add(pi);
+  // re-render just this card's chips
+  const row = document.querySelector(`#icard${ii} .participant-row`);
+  if(row) row.innerHTML = renderPChips(ii);
+}
+
+function removeItem(idx) {
+  items.splice(idx,1); renderItems();
+}
+
+function addItem() {
+  const n = document.getElementById('newName').value.trim();
+  const p = parseFloat(document.getElementById('newPrice').value)||0;
+  if(!n) return;
+  items.push({name:n, price:p, participants: new Set(people.map((_,i)=>i))});
+  document.getElementById('newName').value = '';
+  document.getElementById('newPrice').value = '';
+  document.getElementById('newName').focus();
+  renderItems();
+}
+
+// ─── Calc ─────────────────────────────────────────────────────────────────────
+function recalc() { /* live update fees */ }
+
+function calcAll() {
+  const vat = parseFloat(document.getElementById('vatPct').value)||0;
+  const svc = parseFloat(document.getElementById('svcPct').value)||0;
+  const disc = parseFloat(document.getElementById('discAmt').value)||0;
+  const extra = parseFloat(document.getElementById('extraAmt').value)||0;
+
+  const subtotal = items.reduce((s,it)=>s+it.price,0);
+  const afterDisc = Math.max(0, subtotal - disc);
+  const vatAmt = afterDisc * vat/100;
+  const svcAmt = afterDisc * svc/100;
+  const grand = afterDisc + vatAmt + svcAmt + extra;
+  const mult = afterDisc>0 ? (afterDisc+vatAmt+svcAmt)/afterDisc : 1;
+
+  const personAmt = people.map(()=>0);
+  items.forEach(it => {
+    const share = it.participants.size>0 ? it.price/it.participants.size : 0;
+    it.participants.forEach(pi => personAmt[pi]+=share);
+  });
+  const personFinal = personAmt.map(a => a*mult + (people.length>0 ? extra/people.length : 0));
+
+  return {grand, personFinal, vatAmt, svcAmt, disc, extra, subtotal, afterDisc, mult, vat, svc};
+}
+
+// ─── Summary ──────────────────────────────────────────────────────────────────
+function renderSummary() {
+  const {grand,personFinal,vatAmt,svcAmt,disc,extra,subtotal,mult} = calcAll();
+
+  document.getElementById('grandTotalEl').textContent = '฿'+grand.toFixed(2);
+  const parts = [`รวม ฿${subtotal.toFixed(0)}`];
+  if(disc>0) parts.push(`ลด -฿${disc.toFixed(0)}`);
+  if(vatAmt>0) parts.push(`VAT +฿${vatAmt.toFixed(0)}`);
+  if(svcAmt>0) parts.push(`Service +฿${svcAmt.toFixed(0)}`);
+  if(extra>0) parts.push(`อื่นๆ +฿${extra.toFixed(0)}`);
+  document.getElementById('breakdownEl').textContent = parts.join(' · ');
+
+  const vat = parseFloat(document.getElementById('vatPct').value)||0;
+  const svc = parseFloat(document.getElementById('svcPct').value)||0;
+  const discAmt = parseFloat(document.getElementById('discAmt').value)||0;
+  const extra2 = parseFloat(document.getElementById('extraAmt').value)||0;
+  const subtotal2 = items.reduce((s,it)=>s+it.price,0);
+  const ad = Math.max(0,subtotal2-discAmt);
+  const m = ad>0 ? (ad+ad*vat/100+ad*svc/100)/ad : 1;
+  const ex = people.length>0 ? extra2/people.length : 0;
+
+  document.getElementById('resultsWrap').innerHTML = people.map((p,pi) => {
+    const myItems = items.filter(it=>it.participants.has(pi));
+    const detailHTML = myItems.map(it => {
+      const share = it.participants.size>0?it.price/it.participants.size:0;
+      return `<div class="result-item-row"><b>${esc(it.name)}</b><span>฿${(share*m).toFixed(2)}</span></div>`;
+    }).join('') + (ex>0?`<div class="result-item-row"><b>ค่าส่ง/อื่นๆ</b><span>฿${ex.toFixed(2)}</span></div>`:'');
+
+    return `
+    <div class="person-result" style="animation-delay:${pi*0.06}s">
+      <div class="person-result-top">
+        <div class="result-avatar ${C[pi%C.length]}">${p[0]}</div>
+        <div>
+          <div class="result-name">${esc(p)}</div>
+          <div class="result-count">${myItems.length} รายการ</div>
+        </div>
+        <div class="result-amount">฿${personFinal[pi].toFixed(2)}</div>
+      </div>
+      <button class="toggle-btn" onclick="toggleDetail(${pi})">▾ รายละเอียด</button>
+      <div class="result-items" id="rd${pi}">${detailHTML}</div>
+    </div>`;
+  }).join('');
+}
+
+function toggleDetail(pi) {
+  document.getElementById('rd'+pi).classList.toggle('open');
+}
+
+// ─── Copy / Share ─────────────────────────────────────────────────────────────
+function buildText() {
+  const {personFinal,grand} = calcAll();
+  let t = '🧾 สรุปบิล HarBill\n────────────────\n';
+  people.forEach((p,i) => t += `${p}: ฿${personFinal[i].toFixed(2)}\n`);
+  t += `────────────────\nรวม: ฿${grand.toFixed(2)}`;
+  return t;
+}
+
+function copyResult() {
+  navigator.clipboard.writeText(buildText()).then(()=>toast('คัดลอกแล้ว! 📋')).catch(()=>toast('คัดลอกไม่ได้'));
+}
+
+function shareResult() {
+  if(navigator.share) {
+    navigator.share({title:'HarBill', text:buildText()}).catch(()=>{});
+  } else copyResult();
+}
+
+// ─── Reset ────────────────────────────────────────────────────────────────────
+function resetAll() {
+  if(currentStep>1 && !confirm('เริ่มใหม่? ข้อมูลจะหาย')) return;
+  people=[]; items=[]; uploadedFiles=[];
+  ['vatPct','svcPct','discAmt','extraAmt'].forEach(id=>document.getElementById(id).value=0);
+  resetUpload();
+  renderPeople();
+  goStep(1); renderBottom();
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+renderPeople();
+renderBottom();
+</script>
+</body>
+</html>
